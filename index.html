@@ -1,0 +1,522 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>StarPlay TV II by: Hanz</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#0d0d0d;color:#fff;font-family:'DM Mono',monospace;overflow:hidden}
+#splash-screen{position:fixed;inset:0;z-index:100;background:#0d0d0d;display:flex;flex-direction:column;overflow-y:auto}
+.splash-header{padding:50px 24px 30px;text-align:center;background:linear-gradient(135deg,#1a1a1a,#0a0a0a)}
+.splash-logo{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:64px;color:#c0132a;letter-spacing:-2px;text-shadow:0 0 40px rgba(192,19,42,0.5)}
+.splash-logo span{font-family:'DM Mono',monospace;font-style:normal;font-size:14px;color:rgba(255,255,255,0.3);letter-spacing:4px;margin-left:8px}
+.splash-sub{font-size:10px;letter-spacing:4px;color:rgba(255,255,255,0.25);margin-top:12px;text-transform:uppercase}
+.splash-divider{width:50px;height:2px;background:linear-gradient(90deg,transparent,#c0132a,transparent);margin:24px auto}
+.splash-label{font-size:9px;letter-spacing:4px;color:rgba(255,255,255,0.3);text-align:center;margin:20px 0 16px;text-transform:uppercase}
+.splash-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 20px 40px;max-width:600px;margin:0 auto;width:100%}
+.splash-ch{background:#161616;border:1px solid rgba(192,19,42,0.2);border-radius:12px;padding:16px 14px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:all 0.2s;-webkit-tap-highlight-color:transparent}
+.splash-ch:active{background:rgba(192,19,42,0.15);border-color:rgba(192,19,42,0.6);transform:scale(0.98)}
+.splash-ch-num{font-size:10px;letter-spacing:1px;color:rgba(255,255,255,0.25);width:24px;flex-shrink:0}
+.splash-ch-name{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:15px;color:#fff;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.splash-ch-dot{width:6px;height:6px;background:#c0132a;border-radius:50%;box-shadow:0 0 6px #c0132a;animation:pulse 1.5s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+@media (orientation:portrait){body{display:flex;flex-direction:column;overflow:hidden}#tv-screen{position:relative;width:100%;aspect-ratio:16/9;flex-shrink:0;background:#000}#video-player{width:100%;height:100%;object-fit:contain;display:block}#scanlines,#noise-overlay{display:none}#p-topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#161616;border-bottom:1px solid rgba(192,19,42,0.15);flex-shrink:0}#p-infobar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#0d0d0d;border-bottom:1px solid rgba(192,19,42,0.1);flex-shrink:0}#p-navbar{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 16px;background:#0d0d0d;border-bottom:1px solid rgba(192,19,42,0.1);flex-shrink:0}#p-chlist{flex:1;overflow-y:auto;background:#0d0d0d;scrollbar-width:none}#p-chlist::-webkit-scrollbar{display:none}#hud,#ch-btns,#ch-list,#scanlines,#noise-overlay,#ch-popup{display:none!important}}
+@media (orientation:landscape){#tv-screen{position:fixed;inset:0;background:#000;z-index:1}#video-player{width:100%;height:100%;object-fit:contain;display:block}#scanlines{position:fixed;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,0)0px,rgba(0,0,0,0)2px,rgba(0,0,0,0.05)2px,rgba(0,0,0,0.05)3px)}#noise-overlay{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.3'/%3E%3C/svg%3E");background-size:150px}#hud{position:fixed;inset:0;z-index:10;pointer-events:none;transition:opacity 0.3s}#hud.hidden{opacity:0}.hud-top{position:absolute;top:0;left:0;right:0;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(to bottom,rgba(0,0,0,0.8)0%,transparent 100%);pointer-events:none}.hud-top .fs-btn,.hud-top .hud-logo-wrap,.hud-top .hide-ui-btn{pointer-events:all}.hud-bottom{position:absolute;bottom:0;left:0;right:0;padding:20px 24px;background:linear-gradient(to top,rgba(0,0,0,0.85)0%,transparent 100%);display:flex;align-items:flex-end}#ch-btns{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:all}#ch-list{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(15,15,15,0.97);backdrop-filter:blur(28px);border-top:1px solid rgba(192,19,42,0.22);transform:translateY(100%);transition:transform 0.32s cubic-bezier(0.25,0.8,0.25,1);max-height:60vh;overflow-y:auto;scrollbar-width:none}#ch-list::-webkit-scrollbar{display:none}#ch-list.open{transform:translateY(0)}#p-topbar,#p-infobar,#p-navbar,#p-chlist{display:none!important}}
+#loading{position:fixed;inset:0;z-index:90;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;pointer-events:none}.ld-name{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:clamp(36px,8vw,72px);color:#c0132a;letter-spacing:-2px;text-shadow:0 0 40px rgba(192,19,42,0.7)}.ld-bar-wrap{width:100px;height:2px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden}.ld-bar{height:100%;background:#c0132a;border-radius:2px}.logo-text{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:20px;color:#c0132a;letter-spacing:-1px;text-shadow:0 0 20px rgba(192,19,42,0.5)}.logo-text span{font-family:'DM Mono',monospace;font-style:normal;font-size:9px;color:rgba(255,255,255,0.35);letter-spacing:3px;margin-left:4px;vertical-align:middle}.clock-txt{font-size:11px;letter-spacing:2px;color:#ffffff}.fs-btn{width:34px;height:34px;border-radius:8px;background:rgba(192,19,42,0.18);border:1.5px solid rgba(192,19,42,0.4);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.18s;backdrop-filter:blur(10px)}.fs-btn:active{transform:scale(0.9)}.fs-btn svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ch-num-lbl{font-size:9px;letter-spacing:3px;color:rgba(255,255,255,0.35);margin-bottom:3px;text-transform:uppercase}.ch-name-lbl{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:clamp(20px,5vw,42px);letter-spacing:-1px;line-height:1;text-shadow:0 2px 20px rgba(0,0,0,0.9)}.live-badge{display:flex;align-items:center;gap:6px;font-size:8px;letter-spacing:2px;color:#c0132a;margin-top:5px;text-transform:uppercase}.live-dot{width:5px;height:5px;background:#c0132a;border-radius:50%;box-shadow:0 0 6px #c0132a;animation:blink 1.5s infinite}@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}.ch-btn{width:44px;height:44px;border-radius:50%;background:rgba(192,19,42,0.18);border:1.5px solid rgba(192,19,42,0.45);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.18s;backdrop-filter:blur(10px);user-select:none;-webkit-tap-highlight-color:transparent}.ch-btn:active{transform:scale(0.92);background:#c0132a}.ch-btn svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ch-num-badge-land{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;text-align:center;line-height:1.3;pointer-events:none;background:rgba(192,19,42,0.12);padding:4px 8px;border-radius:6px;border:1.5px solid rgba(192,19,42,0.5);color:#ffffff;margin-top:6px;width:fit-content;transition:all 0.2s ease}.ch-num-badge-land.color-change{color:#c0132a;border-color:#c0132a;box-shadow:0 0 8px rgba(192,19,42,0.5)}.ch-btn-list{width:38px;height:38px;border-radius:10px;background:rgba(192,19,42,0.18);border:1.5px solid rgba(192,19,42,0.45);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.18s;user-select:none;backdrop-filter:blur(10px)}.ch-btn-list:active{transform:scale(0.92);background:rgba(192,19,42,0.4)}.ch-btn-list svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ch-num-badge{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:1px;color:#ffffff;text-align:center;line-height:1.3;pointer-events:none}.ch-item{display:flex;align-items:center;gap:14px;padding:13px 16px;cursor:pointer;transition:background 0.15s;border-bottom:1px solid rgba(255,255,255,0.04)}.ch-item:active{background:rgba(192,19,42,0.13)}.ch-item.playing{background:rgba(192,19,42,0.13)}.ch-item-num{font-size:9px;letter-spacing:1px;color:rgba(255,255,255,0.2);width:22px;flex-shrink:0}.ch-item.playing .ch-item-num{color:#c0132a}.ch-item-name{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:15px;letter-spacing:-0.5px;flex:1}.ch-item.playing .ch-item-name{color:#c0132a}.ch-item-tag{font-size:7px;letter-spacing:2px;color:rgba(255,255,255,0.18);text-transform:uppercase}.ch-item.playing .ch-item-tag{color:#c0132a}.cl-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 10px;border-bottom:1px solid rgba(255,255,255,0.05);position:sticky;top:0;background:rgba(15,15,15,0.99);z-index:2}.cl-title{font-size:9px;letter-spacing:3px;color:rgba(255,255,255,0.3);text-transform:uppercase}.cl-close{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.06);border:none;color:rgba(255,255,255,0.4);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:background 0.2s}.cl-close:active{background:rgba(192,19,42,0.3);color:#fff}.hud-logo-wrap{display:flex;align-items:center;gap:12px;pointer-events:all}.p-list-label{padding:10px 16px 6px;font-size:8px;letter-spacing:3px;color:rgba(255,255,255,0.2);text-transform:uppercase;background:#0d0d0d}#ch-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.8);z-index:60;text-align:center;opacity:0;pointer-events:none;transition:all 0.18s}#ch-popup.show{opacity:1;transform:translate(-50%,-50%) scale(1)}.popup-name{font-family:'Playfair Display',serif;font-style:italic;font-weight:900;font-size:clamp(44px,10vw,88px);letter-spacing:-2px;color:#fff;line-height:1;text-shadow:0 0 60px rgba(192,19,42,0.7),0 4px 30px rgba(0,0,0,0.9)}.popup-num{font-size:10px;letter-spacing:4px;color:rgba(255,255,255,0.3);margin-top:6px;text-transform:uppercase}
+.embed-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.85);z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;backdrop-filter:blur(12px)}.embed-overlay button{background:#c0132a;border:none;padding:14px 32px;border-radius:40px;font-family:'DM Mono',monospace;font-size:14px;letter-spacing:2px;color:#fff;cursor:pointer;transition:0.2s;box-shadow:0 0 20px rgba(192,19,42,0.5)}.embed-overlay button:active{transform:scale(0.96)}.embed-overlay p{font-size:12px;color:rgba(255,255,255,0.5);letter-spacing:1px}
+.hide-ui-btn{width:34px;height:34px;border-radius:8px;background:rgba(192,19,42,0.18);border:1.5px solid rgba(192,19,42,0.4);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.18s;backdrop-filter:blur(10px)}.hide-ui-btn:active{transform:scale(0.9)}.hide-ui-btn svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.back-home-btn{width:34px;height:34px;border-radius:8px;background:rgba(192,19,42,0.18);border:1.5px solid rgba(192,19,42,0.4);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.18s;backdrop-filter:blur(10px)}.back-home-btn:active{transform:scale(0.9)}.back-home-btn svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.button-group-land{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.landscape-clock{font-size:10px;letter-spacing:2px;background:rgba(192,19,42,0.12);padding:4px 8px;border-radius:6px;font-family:'DM Mono',monospace;margin-top:6px;text-align:center;border:1.5px solid rgba(192,19,42,0.5);color:#ffffff;transition:all 0.2s ease}.landscape-clock.color-change{color:#c0132a;border-color:#c0132a;box-shadow:0 0 8px rgba(192,19,42,0.5)}
+.ui-hidden-land .hud-top:not(:has(.hide-ui-btn)), .ui-hidden-land .hud-bottom{display:none;visibility:hidden;pointer-events:none}
+.ui-hidden-land .hud-top{background:transparent;backdrop-filter:none}
+.ui-hidden-land .hide-ui-btn{display:flex;visibility:visible;pointer-events:all;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.3);position:relative;z-index:100}
+.ui-hidden-land .fs-btn, .ui-hidden-land .ch-btn, .ui-hidden-land .ch-num-badge-land, .ui-hidden-land .ch-num-badge, .ui-hidden-land .ch-btn-list, .ui-hidden-land .landscape-clock{opacity:1;visibility:visible;pointer-events:all;background:rgba(0,0,0,0.4);border-color:rgba(255,255,255,0.25);color:#ffffff;box-shadow:none}
+.ui-hidden-land .hud-logo-wrap{display:none}
+.ui-hidden-land .hud-top{justify-content:flex-end;padding-right:24px}
+.ui-hidden-land .back-home-btn{background:rgba(0,0,0,0.4);border-color:rgba(255,255,255,0.3)}
+</style>
+</head>
+<body>
+
+<div id="splash-screen">
+  <div class="splash-header">
+    <div class="splash-logo">STARPLAY<span>TV</span></div>
+    <div class="splash-sub">PREMIUM LIVE TELEVISION</div>
+    <div class="splash-divider"></div>
+  </div>
+  <div class="splash-label">⋆ PILIH CHANNEL ⋆</div>
+  <div class="splash-grid" id="splashGrid"></div>
+</div>
+
+<div id="tv-screen">
+  <div style="position:relative;width:100%;height:100%">
+    <video id="video-player" autoplay="" playsinline="" style="width:100%;height:100%;object-fit:contain"></video>
+    <div id="embed-container" style="position:absolute;top:0;left:0;width:100%;height:100%;display:none;background:#000"></div>
+  </div>
+</div>
+<div id="scanlines"></div>
+<div id="noise-overlay"></div>
+
+<div id="loading">
+  <div class="ld-name">STARPLAY</div>
+  <div class="ld-bar-wrap"><div class="ld-bar"></div></div>
+</div>
+
+<div id="hud">
+  <div class="hud-top">
+    <div class="hud-logo-wrap"><div class="logo-text">STARPLAY<span>TV</span></div></div>
+    <div class="button-group-land">
+      <div style="display:flex; gap:8px;">
+        <div class="fs-btn" id="fullscreenBtnLand"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg></div>
+        <div class="hide-ui-btn" id="hideUiLandBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M1 12s2-6 11-6 11 6 11 6-2 6-11 6-11-6-11-6z"></path><circle cx="12" cy="12" r="3"></circle><line x1="3" y1="3" x2="21" y2="21"></line></svg></div>
+      </div>
+      <div class="landscape-clock" id="landscapeClock">--:--</div>
+    </div>
+  </div>
+  <div class="hud-bottom">
+    <div><div class="ch-num-lbl" id="landChNum">CH. 00</div><div class="ch-name-lbl" id="landChName">STARPLAY</div><div class="live-badge"><span class="live-dot"></span> LIVE STREAM</div></div>
+  </div>
+</div>
+
+<div id="ch-btns">
+  <div class="ch-btn" id="chUpBtn"><svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+  <div class="ch-num-badge-land" id="chIdxLabelLand">0/82</div>
+  <div class="ch-btn" id="chDownBtn"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+  <div class="ch-btn-list" id="listToggleBtn"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg></div>
+</div>
+
+<div id="ch-list">
+  <div class="cl-header"><span class="cl-title">⋆ CHANNEL ⋆</span><div class="cl-close" id="closeDrawerBtn">✕</div></div>
+  <div id="drawerListContainer"></div>
+</div>
+
+<div id="ch-popup"><div class="popup-name" id="popupChName"></div><div class="popup-num" id="popupChNum"></div></div>
+
+<div id="p-topbar">
+  <div class="logo-text">STARPLAY<span>TV</span></div>
+  <div class="clock-txt" id="clockPortrait">--:--</div>
+  <div style="display:flex; gap:8px;">
+    <div class="fs-btn" id="fullscreenBtnPort"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg></div>
+    <div class="back-home-btn" id="backHomePortBtn"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2h-5v-8H7v8H5a2 2 0 0 1-2-2z"></path><polyline points="12 3 9 6 12 9"></polyline></svg></div>
+  </div>
+</div>
+
+<div id="p-infobar">
+  <div><div class="ch-num-lbl" id="portChNum">CH. 00</div><div class="ch-name-lbl" id="portChName">STARPLAY</div></div>
+  <div class="live-badge"><span class="live-dot"></span> LIVE</div>
+</div>
+
+<div id="p-navbar">
+  <div class="ch-btn" id="chDownPort"><svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"></polyline></svg></div>
+  <div class="ch-num-badge" id="portIdxLabel">0/82</div>
+  <div class="ch-btn" id="chUpPort"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg></div>
+</div>
+
+<div id="p-chlist">
+  <div class="p-list-label">⋆ ALL CHANNELS ⋆</div>
+  <div id="portChListContainer"></div>
+</div>
+
+<script>
+(function(){
+  const CHANNEL_MAP = {
+    'rtv': ['https://rtvstream.rtv.co.id:4555/hls/rtv.m3u8'],
+    'trans7': { type: 'embed', embedSrc: 'https://20.detik.com/watch/livestreaming-trans7' },
+    'transtv': { type: 'embed', embedSrc: 'https://20.detik.com/watch/livestreaming-transtv' },
+    'tvone': ['https://op-group1-swiftservehd-1.dens.tv/h/h40/index.m3u8','https://op-group1-swiftservehd-1.dens.tv/h/h40/02.m3u8','https://op-group1-swiftservehd-1.dens.tv/h/h40/01.m3u8'],
+    'kompastv': ['https://op-group1-swiftservehd-1.dens.tv/s/s104/index.m3u8','https://op-group1-swiftservehd-1.dens.tv/s/s104/02.m3u8','https://op-group1-swiftservehd-1.dens.tv/s/s104/01.m3u8'],
+    'mdtv': ['https://op-group1-swiftservehd-1.dens.tv/h/h223/index.m3u8?app_type=web&userid=lite&chname=MDTV','https://op-group1-swiftservehd-1.dens.tv/h/h223/02.m3u8'],
+    'metrotv': ['https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8'],
+    'btv': ['https://op-group1-swiftservehd-1.dens.tv/h/h210/index.m3u8'],
+    'sctv': ['https://op-group1-swiftservehd-1.dens.tv/h/h217/index.m3u8','https://op-group1-swiftservehd-1.dens.tv/h/h217/02.m3u8'],
+    'mdji': ['https://op-group1-swiftservehd-1.dens.tv/h/h207/index.m3u8','https://op-group1-swiftservehd-1.dens.tv/h/h207/02.m3u8'],
+    'indosiar': ['https://op-group1-swiftservehd-1.dens.tv/h/h235/index.m3u8','https://op-group1-swiftservehd-1.dens.tv/h/h235/02.m3u8'],
+    'cnnindonesia': { type: 'embed', embedSrc: 'https://www.cnnindonesia.com/tv/embed?ref=transmedia' },
+    'cnbcindonesia': { type: 'embed', embedSrc: 'https://www.cnbcindonesia.com/embed/tv?ref=transmedia' },
+    'beritasatu': ['https://op-group1-swiftservehd-1.dens.tv/h/h209/index.m3u8'],
+    'rcti': { type: 'embed', embedSrc: 'https://embed.rctiplus.com/live/rcti/inewsid' },
+    'gtv': { type: 'embed', embedSrc: 'https://embed.rctiplus.com/live/gtv/inewsid' },
+    'inews': { type: 'embed', embedSrc: 'https://embed.rctiplus.com/live/inews/inewsid' },
+    'mnctv': { type: 'embed', embedSrc: 'https://embed.rctiplus.com/live/mnctv/inewsid' },
+    'magnachannel': ['https://edge.medcom.id/live-edge/smil:magna.smil/playlist.m3u8'],
+    'garudatv': ['https://hgmtv.com:19360/garudatvlivestreaming/garudatvlivestreaming.m3u8'],
+    'nusantaratv': ['https://nusantaratv.siar.us/nusantaratv/live/playlist.m3u8'],
+    'channeljowo': ['https://op-group1-swiftservehd-1.dens.tv/h/h77/index.m3u8'],
+    'rodjatv': ['https://op-group1-swiftservehd-1.dens.tv/h/h233/index.m3u8'],
+    'brtv': ['https://5bf7b725107e5.streamlock.net/brtv/brtv/playlist.m3u8'],
+    'asthatv': ['https://hgmtv.com:19360/asthatv/asthatv.m3u8'],
+    'carubantv': ['https://stream.carubantv.id/hls/0/stream.m3u8'],
+    'vtv': ['https://flv.intechmedia.net/live/ch107.m3u8'],
+    'ugtv': ['https://cdn.gunadarma.ac.id/streams/ugtv/ingestugtv.m3u8'],
+    'tvku': ['https://tvku.tv/hlsstream/hls/live.m3u8'],
+    'efarinatv': ['https://live.efarinatv.com/hls/bgtaufikganteng.m3u8'],
+    'kstv': ['https://5bf7b725107e5.streamlock.net/kstv/kstv/playlist.m3u8'],
+    'madanitv': ['https://stream.asianastream.com/madani/madanitv.smil/playlist.m3u8'],
+    'smtv': ['https://e.siar.us/live/smtv.m3u8'],
+    'saktitv': ['https://saktitv.siar.us/saktitv/live/playlist.m3u8'],
+    'staratv': ['https://stream.staratv.id/hls/0/stream.m3u8'],
+    'saliratv': ['https://live.salira.tv/p/3870/hybrid/play.m3u8'],
+    'bnchannel': ['https://flv.intechmedia.net/live/ch112.m3u8'],
+    'pktv': ['https://streaming.id18.tunnel.my.id/hls/stream.m3u8'],
+    'tvmu': ['https://e.siar.us/live/tvmu.m3u8'],
+    'tatv': ['https://v2.siar.us/tatv/live.sdp/playlist.m3u8'],
+    'mqtv': ['https://5bf7b725107e5.streamlock.net/mqtv/mqtv/playlist.m3u8'],
+    'ktv': ['https://flv.intechmedia.net/live/ch118.m3u8'],
+    'mditv': ['https://tvstreamcast.com/tawaftv.m3u8'],
+    'madutv': ['https://re1.siar.us/madutv/hd720/playlist.m3u8'],
+    'lingkartv': ['https://lingkartv.my.id/hls/lingkartv.m3u8'],
+    'elshinta': ['https://op-group2-swiftservesd-1.dens.tv/s/s12/index.m3u8'],
+    'jaktv': ['https://op-group1-swiftservesd-1.dens.tv/s/s123/index2.m3u8'],
+    'dhohotv': ['https://dhohotv.siar.us/dhohotv/live/playlist.m3u8'],
+    'dutatv': ['https://dutatv.siar.us/dutatv/live/playlist.m3u8'],
+    'tvsport': ['https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8'],
+    'tvrinasional': ['https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8','https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional-avc1_250000=10000-mp4a_64000_eng=20003.m3u8'],
+    'tvriworld': ['https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8'],
+    'tvriaceh': ['https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8'],
+    'tvribali': ['https://ott-balancer.tvri.go.id/live/eds/Bali/hls/Bali.m3u8'],
+    'tvribabel': ['https://ott-balancer.tvri.go.id/live/eds/Babel/hls/Babel.m3u8'],
+    'tvribengkulu': ['https://ott-balancer.tvri.go.id/live/eds/Bengkulu/hls/Bengkulu.m3u8'],
+    'tvidki': ['https://ott-balancer.tvri.go.id/live/eds/DKI/hls/DKI.m3u8'],
+    'tvrigorontalo': ['https://ott-balancer.tvri.go.id/live/eds/Gorontalo/hls/Gorontalo.m3u8'],
+    'tvrijambi': ['https://ott-balancer.tvri.go.id/live/eds/Jambi/hls/Jambi.m3u8'],
+    'tvrijabar': ['https://ott-balancer.tvri.go.id/live/eds/Jabar/hls/Jabar.m3u8'],
+    'tvrijateng': ['https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng.m3u8'],
+    'tvrijatim': ['https://ott-balancer.tvri.go.id/live/eds/Jatim/hls/Jatim.m3u8'],
+    'tvrijogja': ['https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta.m3u8'],
+    'tvrikalbar': ['https://ott-balancer.tvri.go.id/live/eds/Kalbar/hls/Kalbar.m3u8'],
+    'tvrikalsel': ['https://ott-balancer.tvri.go.id/live/eds/Kalsel/hls/Kalsel.m3u8'],
+    'tvikalteng': ['https://ott-balancer.tvri.go.id/live/eds/Kalteng/hls/Kalteng.m3u8'],
+    'tvikaltim': ['https://ott-balancer.tvri.go.id/live/eds/Kaltim/hls/Kaltim.m3u8'],
+    'tvilampung': ['https://ott-balancer.tvri.go.id/live/eds/Lampung/hls/Lampung.m3u8'],
+    'tvriambon': ['https://ott-balancer.tvri.go.id/live/eds/Ambon/hls/Ambon.m3u8'],
+    'tvrintb': ['https://ott-balancer.tvri.go.id/live/eds/NTB/hls/NTB.m3u8'],
+    'tvrintt': ['https://ott-balancer.tvri.go.id/live/eds/NTT/hls/NTT.m3u8'],
+    'tvripapua': ['https://ott-balancer.tvri.go.id/live/eds/Papua/hls/Papua.m3u8'],
+    'tvripapuabarat': ['https://ott-balancer.tvri.go.id/live/eds/Pabar/hls/Pabar.m3u8'],
+    'tviriau': ['https://ott-balancer.tvri.go.id/live/eds/Riau/hls/Riau.m3u8'],
+    'tvisulbar': ['https://ott-balancer.tvri.go.id/live/eds/Sulbar/hls/Sulbar.m3u8'],
+    'tvisulsel': ['https://ott-balancer.tvri.go.id/live/eds/Sulsel/hls/Sulsel.m3u8'],
+    'tvisulteng': ['https://ott-balancer.tvri.go.id/live/eds/Sulteng/hls/Sulteng.m3u8'],
+    'tvisultra': ['https://ott-balancer.tvri.go.id/live/eds/Sultra/hls/Sultra.m3u8'],
+    'tvisulut': ['https://ott-balancer.tvri.go.id/live/eds/Sulut/hls/Sulut.m3u8'],
+    'tvisumbar': ['https://ott-balancer.tvri.go.id/live/eds/Sumbar/hls/Sumbar.m3u8'],
+    'tvisumsel': ['https://ott-balancer.tvri.go.id/live/eds/Sumsel/hls/Sumsel.m3u8'],
+    'tvisumut': ['https://ott-balancer.tvri.go.id/live/eds/Sumut/hls/Sumut.m3u8']
+  };
+  
+  const CHANNELS = [
+    { id: 'rcti', name: 'RCTI', num: '01' }, { id: 'gtv', name: 'GTV', num: '02' },
+    { id: 'inews', name: 'iNews', num: '03' }, { id: 'mnctv', name: 'MNCTV', num: '04' },
+    { id: 'rtv', name: 'RTV', num: '05' }, { id: 'trans7', name: 'TRANS7', num: '06' },
+    { id: 'transtv', name: 'TRANS TV', num: '07' }, { id: 'tvone', name: 'tvOne', num: '08' },
+    { id: 'kompastv', name: 'Kompas TV', num: '09' }, { id: 'mdtv', name: 'MDTV', num: '10' },
+    { id: 'metrotv', name: 'Metro TV', num: '11' }, { id: 'btv', name: 'BTV', num: '12' },
+    { id: 'sctv', name: 'SCTV', num: '13' }, { id: 'mdji', name: 'MOJI', num: '14' },
+    { id: 'indosiar', name: 'Indosiar', num: '15' }, { id: 'cnnindonesia', name: 'CNN Indo', num: '16' },
+    { id: 'cnbcindonesia', name: 'CNBC Indo', num: '17' }, { id: 'beritasatu', name: 'BeritaSatu', num: '18' },
+    { id: 'magnachannel', name: 'Magna', num: '19' }, { id: 'garudatv', name: 'Garuda TV', num: '20' },
+    { id: 'nusantaratv', name: 'Nusantara', num: '21' }, { id: 'channeljowo', name: 'Jowo', num: '22' },
+    { id: 'rodjatv', name: 'Rodja TV', num: '23' }, { id: 'brtv', name: 'BRTV', num: '24' },
+    { id: 'asthatv', name: 'Astha TV', num: '25' }, { id: 'carubantv', name: 'Caruban TV', num: '26' },
+    { id: 'vtv', name: 'VTV', num: '27' }, { id: 'ugtv', name: 'UGTV', num: '28' },
+    { id: 'tvku', name: 'TVKU', num: '29' }, { id: 'efarinatv', name: 'Efarina TV', num: '30' },
+    { id: 'kstv', name: 'KSTV', num: '31' }, { id: 'madanitv', name: 'Madani TV', num: '32' },
+    { id: 'smtv', name: 'SMTV', num: '33' }, { id: 'saktitv', name: 'Sakti TV', num: '34' },
+    { id: 'staratv', name: 'Stara TV', num: '35' }, { id: 'saliratv', name: 'Salira TV', num: '36' },
+    { id: 'bnchannel', name: 'BN Channel', num: '37' }, { id: 'pktv', name: 'PK TV', num: '38' },
+    { id: 'tvmu', name: 'TVMU', num: '39' }, { id: 'tatv', name: 'TATV', num: '40' },
+    { id: 'mqtv', name: 'MQTV', num: '41' }, { id: 'ktv', name: 'KTV', num: '42' },
+    { id: 'mditv', name: 'MDI TV', num: '43' }, { id: 'madutv', name: 'MADU TV', num: '44' },
+    { id: 'lingkartv', name: 'Lingkar TV', num: '45' },
+    { id: 'elshinta', name: 'ElShinta TV', num: '46' },
+    { id: 'jaktv', name: 'JAK TV', num: '47' },
+    { id: 'dhohotv', name: 'DHOHO TV', num: '48' },
+    { id: 'dutatv', name: 'DUTA TV', num: '49' },
+    { id: 'tvsport', name: 'TVRI Sport', num: '50' }, { id: 'tvrinasional', name: 'TVRI Nasional', num: '51' },
+    { id: 'tvriworld', name: 'TVRI World', num: '52' }, { id: 'tvriaceh', name: 'TVRI Aceh', num: '53' },
+    { id: 'tvribali', name: 'TVRI Bali', num: '54' }, { id: 'tvribabel', name: 'TVRI Babel', num: '55' },
+    { id: 'tvribengkulu', name: 'TVRI Bengkulu', num: '56' }, { id: 'tvidki', name: 'TVRI Jakarta', num: '57' },
+    { id: 'tvrigorontalo', name: 'TVRI Gorontalo', num: '58' }, { id: 'tvrijambi', name: 'TVRI Jambi', num: '59' },
+    { id: 'tvrijabar', name: 'TVRI Jabar', num: '60' }, { id: 'tvrijateng', name: 'TVRI Jateng', num: '61' },
+    { id: 'tvrijatim', name: 'TVRI Jatim', num: '62' }, { id: 'tvrijogja', name: 'TVRI Yogya', num: '63' },
+    { id: 'tvrikalbar', name: 'TVRI Kalbar', num: '64' }, { id: 'tvrikalsel', name: 'TVRI Kalsel', num: '65' },
+    { id: 'tvikalteng', name: 'TVRI Kalteng', num: '66' }, { id: 'tvikaltim', name: 'TVRI Kaltim', num: '67' },
+    { id: 'tvilampung', name: 'TVRI Lampung', num: '68' }, { id: 'tvriambon', name: 'TVRI Maluku', num: '69' },
+    { id: 'tvrintb', name: 'TVRI NTB', num: '70' }, { id: 'tvrintt', name: 'TVRI NTT', num: '71' },
+    { id: 'tvripapua', name: 'TVRI Papua', num: '72' }, { id: 'tvripapuabarat', name: 'TVRI Pabar', num: '73' },
+    { id: 'tviriau', name: 'TVRI Riau', num: '74' }, { id: 'tvisulbar', name: 'TVRI Sulbar', num: '75' },
+    { id: 'tvisulsel', name: 'TVRI Sulsel', num: '76' }, { id: 'tvisulteng', name: 'TVRI Sulteng', num: '77' },
+    { id: 'tvisultra', name: 'TVRI Sultra', num: '78' }, { id: 'tvisulut', name: 'TVRI Sulut', num: '79' },
+    { id: 'tvisumbar', name: 'TVRI Sumbar', num: '80' }, { id: 'tvisumsel', name: 'TVRI Sumsel', num: '81' },
+    { id: 'tvisumut', name: 'TVRI Sumut', num: '82' }
+  ];
+  
+  let currentIndex = 0;
+  let hlsInst = null;
+  let videoElem = document.getElementById('video-player');
+  let embedContainer = document.getElementById('embed-container');
+  let splashScreen = document.getElementById('splash-screen');
+  let tvScreen = document.getElementById('tv-screen');
+  let activeEmbedFrame = null;
+  
+  function addColorChangeEffect(element) {
+    if(!element) return;
+    element.classList.add('color-change');
+    setTimeout(() => {
+      element.classList.remove('color-change');
+    }, 200);
+  }
+  
+  function cleanupEmbed() {
+    if(activeEmbedFrame) {
+      activeEmbedFrame.remove();
+      activeEmbedFrame = null;
+    }
+    embedContainer.style.display = 'none';
+    embedContainer.innerHTML = '';
+    videoElem.style.display = 'block';
+    if(hlsInst) { hlsInst.destroy(); hlsInst = null; }
+    videoElem.pause();
+    videoElem.src = '';
+  }
+  
+  function showEmbedWithPlayButton(embedUrl, channelName) {
+    cleanupEmbed();
+    videoElem.style.display = 'none';
+    embedContainer.style.display = 'flex';
+    embedContainer.style.flexDirection = 'column';
+    embedContainer.style.alignItems = 'center';
+    embedContainer.style.justifyContent = 'center';
+    embedContainer.style.background = '#0a0a0a';
+    embedContainer.innerHTML = '';
+    const overlay = document.createElement('div');
+    overlay.className = 'embed-overlay';
+    const infoText = document.createElement('p');
+    infoText.innerText = `${channelName} • TAP PLAY`;
+    const playBtn = document.createElement('button');
+    playBtn.innerText = '▶ PLAY STREAM';
+    playBtn.onclick = () => {
+      overlay.remove();
+      const iframe = document.createElement('iframe');
+      iframe.src = embedUrl;
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.border = 'none';
+      iframe.allow = 'autoplay; encrypted-media; fullscreen';
+      iframe.setAttribute('allowfullscreen', 'true');
+      embedContainer.appendChild(iframe);
+      activeEmbedFrame = iframe;
+    };
+    overlay.appendChild(infoText);
+    overlay.appendChild(playBtn);
+    embedContainer.appendChild(overlay);
+  }
+  
+  function loadStream(channelId, urlIndex){
+    return new Promise((resolve, reject) => {
+      const chData = CHANNEL_MAP[channelId];
+      if(!chData){ reject('no channel data'); return; }
+      if(chData.type === 'embed') {
+        cleanupEmbed();
+        videoElem.style.display = 'none';
+        showEmbedWithPlayButton(chData.embedSrc, CHANNELS.find(c=>c.id===channelId)?.name || channelId);
+        resolve();
+        return;
+      }
+      let urls = chData;
+      if(!Array.isArray(urls)) { reject('invalid stream'); return; }
+      let idx = urlIndex || 0;
+      if(idx >= urls.length) idx = 0;
+      let targetUrl = urls[idx];
+      cleanupEmbed();
+      videoElem.style.display = 'block';
+      embedContainer.style.display = 'none';
+      if(hlsInst){ hlsInst.destroy(); hlsInst=null; }
+      if(Hls.isSupported()){
+        hlsInst = new Hls({ enableWorker: true, lowLatencyMode: true });
+        hlsInst.loadSource(targetUrl);
+        hlsInst.attachMedia(videoElem);
+        hlsInst.on(Hls.Events.MANIFEST_PARSED, () => { videoElem.play().catch(e=>console.log); resolve(); });
+        hlsInst.on(Hls.Events.ERROR, (event, data) => {
+          if(data.fatal){
+            if(idx+1 < urls.length) loadStream(channelId, idx+1).then(resolve).catch(reject);
+            else reject(data);
+          }
+        });
+      } else {
+        videoElem.src = targetUrl;
+        videoElem.addEventListener('canplay', () => resolve(), { once: true });
+        videoElem.addEventListener('error', reject);
+      }
+    });
+  }
+  
+  function startChannel(index){
+    currentIndex = index;
+    let ch = CHANNELS[currentIndex];
+    let dispNum = ch.num.padStart(2,'0');
+    document.querySelectorAll('#landChNum, #portChNum').forEach(el => { if(el) el.innerText = 'CH. '+dispNum; });
+    document.querySelectorAll('#landChName, #portChName').forEach(el => { if(el) el.innerText = ch.name; });
+    let idxLabel = (currentIndex+1)+'/'+CHANNELS.length;
+    let chIdxLabel = document.getElementById('chIdxLabelLand');
+    let portIdxLabel = document.getElementById('portIdxLabel');
+    if(chIdxLabel) chIdxLabel.innerText = idxLabel;
+    if(portIdxLabel) portIdxLabel.innerText = idxLabel;
+    addColorChangeEffect(document.getElementById('chIdxLabelLand'));
+    addColorChangeEffect(document.getElementById('landscapeClock'));
+    document.querySelectorAll('.ch-item').forEach(el => el.classList.remove('playing'));
+    document.querySelectorAll('.ch-item[data-id="'+ch.id+'"]').forEach(el => el.classList.add('playing'));
+    if(splashScreen.style.display !== 'none'){
+      splashScreen.style.display = 'none';
+      tvScreen.style.display = 'block';
+    }
+    loadStream(ch.id, 0).catch((err) => console.error(err));
+    if(window.innerWidth > 768){
+      let pop = document.getElementById('ch-popup');
+      let popName = document.getElementById('popupChName');
+      let popNum = document.getElementById('popupChNum');
+      if(popName) popName.innerText = ch.name;
+      if(popNum) popNum.innerText = 'CHANNEL '+dispNum;
+      if(pop){ pop.classList.add('show'); setTimeout(()=>pop.classList.remove('show'),800); }
+    }
+  }
+  
+  function changeChannel(delta){
+    let newIdx = currentIndex + delta;
+    if(newIdx < 0) newIdx = CHANNELS.length-1;
+    if(newIdx >= CHANNELS.length) newIdx = 0;
+    startChannel(newIdx);
+  }
+  
+  function goBackToHome() {
+    if(hlsInst) { hlsInst.destroy(); hlsInst = null; }
+    videoElem.pause();
+    videoElem.src = '';
+    cleanupEmbed();
+    tvScreen.style.display = 'none';
+    splashScreen.style.display = 'flex';
+    document.body.classList.remove('ui-hidden-land');
+  }
+  
+  function renderSplash(){
+    let grid = document.getElementById('splashGrid');
+    if(!grid) return;
+    grid.innerHTML = '';
+    CHANNELS.forEach((ch, idx) => {
+      let btn = document.createElement('div');
+      btn.className = 'splash-ch';
+      let numSpan = document.createElement('div');
+      numSpan.className = 'splash-ch-num';
+      numSpan.innerText = ch.num;
+      let nameSpan = document.createElement('div');
+      nameSpan.className = 'splash-ch-name';
+      nameSpan.innerText = ch.name;
+      let dotSpan = document.createElement('div');
+      dotSpan.className = 'splash-ch-dot';
+      btn.appendChild(numSpan);
+      btn.appendChild(nameSpan);
+      btn.appendChild(dotSpan);
+      btn.addEventListener('click', () => startChannel(idx));
+      grid.appendChild(btn);
+    });
+  }
+  
+  function renderChannelLists(){
+    let portContainer = document.getElementById('portChListContainer');
+    let drawerContainer = document.getElementById('drawerListContainer');
+    if(portContainer) portContainer.innerHTML = '';
+    if(drawerContainer) drawerContainer.innerHTML = '';
+    CHANNELS.forEach((ch, idx) => {
+      let createItem = (parent) => {
+        let div = document.createElement('div');
+        div.className = 'ch-item';
+        if(idx === currentIndex) div.classList.add('playing');
+        div.setAttribute('data-id', ch.id);
+        let numSpan = document.createElement('div');
+        numSpan.className = 'ch-item-num';
+        numSpan.innerText = ch.num;
+        let nameSpan = document.createElement('div');
+        nameSpan.className = 'ch-item-name';
+        nameSpan.innerText = ch.name;
+        let tagSpan = document.createElement('div');
+        tagSpan.className = 'ch-item-tag';
+        tagSpan.innerText = 'LIVE';
+        div.appendChild(numSpan);
+        div.appendChild(nameSpan);
+        div.appendChild(tagSpan);
+        div.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startChannel(idx);
+          let drawer = document.getElementById('ch-list');
+          if(drawer && drawer.classList.contains('open')) drawer.classList.remove('open');
+        });
+        parent.appendChild(div);
+      };
+      if(portContainer) createItem(portContainer);
+      if(drawerContainer) createItem(drawerContainer);
+    });
+  }
+  
+  function toggleDrawer(){ let dr = document.getElementById('ch-list'); if(dr) dr.classList.toggle('open'); }
+  function closeDrawer(){ let dr = document.getElementById('ch-list'); if(dr) dr.classList.remove('open'); }
+  
+  function goFullscreen(){
+    if(!document.fullscreenElement){
+      document.documentElement.requestFullscreen().then(() => {
+        if(window.screen && window.screen.orientation && window.screen.orientation.lock){
+          window.screen.orientation.lock('landscape').catch(e=>console.log);
+        }
+      }).catch(e=>console.log);
+    } else {
+      if(window.screen && window.screen.orientation && window.screen.orientation.unlock){
+        window.screen.orientation.unlock();
+      }
+      document.exitFullscreen();
+    }
+  }
+  
+  function updateClock() {
+    let now = new Date();
+    let time = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    let portraitClock = document.getElementById('clockPortrait');
+    let landscapeClock = document.getElementById('landscapeClock');
+    if(portraitClock) portraitClock.innerText = time;
+    if(landscapeClock) landscapeClock.innerText = time;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+  
+  let isUiHiddenLand = false;
+  function toggleHideUiLandscape() {
+    isUiHiddenLand = !isUiHiddenLand;
+    if(isUiHiddenLand) document.body.classList.add('ui-hidden-land');
+    else document.body.classList.remove('ui-hidden-land');
+  }
+  
+  document.getElementById('chUpBtn')?.addEventListener('click',()=>changeChannel(-1));
+  document.getElementById('chDownBtn')?.addEventListener('click',()=>changeChannel(1));
+  document.getElementById('chUpPort')?.addEventListener('click',()=>changeChannel(-1));
+  document.getElementById('chDownPort')?.addEventListener('click',()=>changeChannel(1));
+  document.getElementById('listToggleBtn')?.addEventListener('click',toggleDrawer);
+  document.getElementById('closeDrawerBtn')?.addEventListener('click',closeDrawer);
+  document.getElementById('fullscreenBtnLand')?.addEventListener('click',goFullscreen);
+  document.getElementById('fullscreenBtnPort')?.addEventListener('click',goFullscreen);
+  document.getElementById('backHomePortBtn')?.addEventListener('click',goBackToHome);
+  document.getElementById('hideUiLandBtn')?.addEventListener('click',toggleHideUiLandscape);
+  
+  videoElem.addEventListener('click',()=>{
+    if(window.innerWidth>768){
+      let hud=document.getElementById('hud');
+      if(hud){ hud.classList.toggle('hidden'); setTimeout(()=>hud.classList.remove('hidden'),2000); }
+    }
+  });
+  
+  renderSplash();
+  renderChannelLists();
+  tvScreen.style.display = 'none';
+})();
+</script>
+
+</body></html>
